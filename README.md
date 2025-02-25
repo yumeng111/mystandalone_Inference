@@ -42,6 +42,7 @@ where the value of `some_name` is your choice, and the script interactively guid
 To use the same configuration the next time, **make sure to use the same value you passed before**.
 Internally, a file `.setups/some_name.sh` is created which contains export statements line by line that you can be update anytime.
 
+By default the software will be installed to run on el9 infrastructure. On el8 systems setting e.g. ```DHI_SCRAM_ARCH==el8_amd64_gcc12``` will be necessary.
 
 #### Integrating the `datacards_run2` repository
 
