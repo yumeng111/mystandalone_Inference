@@ -58,7 +58,7 @@ variables:
   stage: build
   tags:
     - cvmfs
-  image: gitlab-registry.cern.ch/ci-tools/ci-worker:cc7
+  image: gitlab-registry.cern.ch/ci-tools/ci-worker:cs8
   before_script:
     - >
       if [ ! -d data/examplecards ]; then
