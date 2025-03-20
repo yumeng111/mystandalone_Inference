@@ -81,7 +81,6 @@ compile:
   when: manual
   script:
     - export DHI_LCG_DIR="/NOTEXISTING"
-    - alias python3=python
     - source setup.sh
   cache:
     key: "${CI_COMMIT_REF_SLUG}"
