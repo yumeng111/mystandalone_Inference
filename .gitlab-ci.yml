@@ -81,6 +81,8 @@ compile:
   when: manual
   script:
     - export DHI_LCG_DIR="/NOTEXISTING"
+    - ll
+    - pwd
     - DHI_SCRAM_ARCH==el8_amd64_gcc12 source setup.sh
   cache:
     key: "${CI_COMMIT_REF_SLUG}"
