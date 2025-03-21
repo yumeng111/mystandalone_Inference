@@ -81,7 +81,8 @@ compile:
   when: manual
   script:
     - export DHI_LCG_DIR="/NOTEXISTING"
-    - source setup.sh
+    - scram list
+    - DHI_SCRAM_ARCH==el8_amd64_gcc12  source setup.sh
   cache:
     key: "${CI_COMMIT_REF_SLUG}"
     policy: push
@@ -92,7 +93,7 @@ lint:
   extends: .setup
   script:
     - export DHI_LCG_DIR="/NOTEXISTING"
-    - source setup.sh
+    - DHI_SCRAM_ARCH==el8_amd64_gcc12 source setup.sh
     - ./lint.sh
   cache:
     key: "${CI_COMMIT_REF_SLUG}"
@@ -109,7 +110,7 @@ lint:
   script:
     - export DHI_EXAMPLE_CARDS_BASE="${PWD}/data/examplecards"
     - export DHI_LCG_DIR="/NOTEXISTING"
-    - source setup.sh
+    - source DHI_SCRAM_ARCH==el8_amd64_gcc12  setup.sh
     - export TEST_CMD="law run dhi.tasks.test.TestPlots --version "ci_${CI_COMMIT_SHORT_SHA}" --plots ${TEST_PLOTS} --campaign \"CI ${CI_COMMIT_SHORT_SHA}\" --file-types png,pdf ${PARAMETERS}"
     - echo "running command '${TEST_CMD}'"
     - eval "${TEST_CMD}"
