@@ -257,12 +257,12 @@ class HTCondorWorkflow(AnalysisTask, law.htcondor.HTCondorWorkflow):
             config.render_variables["dhi_x509_voms_dir"] = os.getenv("X509_VOMS_DIR", "")
 
         if self.htcondor_flavor == "cern":
-            # use el7 at CERN
+            # use el9 at CERN
             # https://batchdocs.web.cern.ch/local/submit.html#os-selection-via-containers
-            config.custom_content.append(("MY.WantOS", "el7"))
+            config.custom_content.append(("MY.WantOS", "el9"))
         elif self.htcondor_flavor == "naf":
-            # use cc7 at NAF
-            config.custom_content.append(("requirements", '(OpSysAndVer =?= "CentOS7")'))
+            # should run also in El8
+            config.custom_content.append(("requestOpSysandVer", "CMS_EL8"))
         # architecture at INFN
         elif self.htcondor_flavor == "infn":
             config.custom_content.append((
