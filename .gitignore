@@ -30,3 +30,5 @@ test*
 .law
 .setups
 docs/site
+data/store/
+datacards_run2/
