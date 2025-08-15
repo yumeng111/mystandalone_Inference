@@ -14,11 +14,15 @@ __all__ = [
     # samples
     "HHSample", "GGFSample", "VBFSample", "VHHSample", "ggf_samples", "vbf_samples", "vhh_samples",
     # formulae
-    "HHFormula", "GGFFormula", "VBFFormula", "VHHFormula",
+    #yumeng
+    #"HHFormula", "GGFFormula", "VBFFormula", "VHHFormula",
+    "HHFormula", "GGFFormula", "VBFFormula", "VHHFormula", "CustomGGFFormula",
     # br and h scaling
     "SM_HIGG_DECAYS", "SM_HIGG_PROD", "coeffs_br", "cxs_13", "ewk_13", "dzh", "HBRScaler",
     # model
     "HHModelBase", "HHModel", "create_model", "model_all", "model_default", "model_default_vhh",
+    #yumeng
+    "create_custom_hh_model", "my_custom_hh_model",
     # xsec helpers
     "ggf_k_factor", "ggf_kl_coeffs", "create_ggf_xsec_str", "create_ggf_xsec_func",
     "create_vbf_xsec_func", "create_vhh_xsec_func", "create_hh_xsec_func", "get_ggf_xsec",
@@ -322,6 +326,82 @@ class GGFFormula(HHFormula):
         M_inv = self.M.pinv()
         self.coeffs = c.transpose() * M_inv
         self.sigma = self.coeffs * s
+
+
+class CustomGGFFormula(HHFormula):
+    #Custom GGF for limited samples (minimum 1).
+
+    sample_cls = GGFSample
+    min_samples = 1
+    r_poi = "r_gghh"
+    couplings = ["kl", "kt"]
+
+    def build_expressions(self):
+        if len(self.samples) == 1:
+            # Single sample approach: use simplified scaling
+            sample = self.samples[0]
+            kl, kt = sympy.symbols("kl kt")
+            
+            # Simple scaling based on the available sample
+            # This approximates the scaling using the single reference point
+            self.coeffs = sympy.Matrix([[1.0]])
+            self.sigma = sympy.Matrix([[sympy.Symbol("xs0")]])
+            
+        elif len(self.samples) == 2:
+            # Two samples: use linear interpolation
+            sample1, sample2 = self.samples
+            kl, kt = sympy.symbols("kl kt")
+            
+            # Create a 2x2 matrix for interpolation
+            self.M = sympy.Matrix([
+                [sample1.kt**4, sample1.kt**2 * sample1.kl**2],
+                [sample2.kt**4, sample2.kt**2 * sample2.kl**2]
+            ])
+            
+            c = sympy.Matrix([
+                [kt**4],
+                [kt**2 * kl**2]
+            ])
+            
+            s = sympy.Matrix([
+                [sympy.Symbol("xs0")],
+                [sympy.Symbol("xs1")]
+            ])
+            
+            M_inv = self.M.pinv()
+            self.coeffs = c.transpose() * M_inv
+            self.sigma = self.coeffs * s
+            
+        else:
+            # Use the original GGFFormula logic for 3+ samples
+            # define the matrix with three scalings - box, triangle, interf
+            self.M = sympy.Matrix([
+                [
+                    sample.kt**4,
+                    sample.kt**2 * sample.kl**2,
+                    sample.kt**3 * sample.kl,
+                ]
+                for i, sample in enumerate(self.samples)
+            ])
+
+            # the vector of couplings
+            kl, kt = sympy.symbols("kl kt")
+            c = sympy.Matrix([
+                [kt**4],
+                [kt**2 * kl**2],
+                [kt**3 * kl],
+            ])
+
+            # the vector of symbolic sample cross sections
+            s = sympy.Matrix([
+                [sympy.Symbol("xs{}".format(i))]
+                for i in range(self.n_samples)
+            ])
+
+            # actual computation, i.e., matrix inversion and multiplications with vectors
+            M_inv = self.M.pinv()
+            self.coeffs = c.transpose() * M_inv
+            self.sigma = self.coeffs * s
 
 
 class VBFFormula(HHFormula):
@@ -1467,6 +1547,53 @@ model_default_vhh = create_model(
     vhh=model_all_vhh.vhh_formula.samples,
 )
 
+# yumeng: Custom model for limited GGF samples
+
+# Custom GGF sample
+custom_ggf_samples = OrderedDict()
+add_custom_ggf_sample = _create_add_sample_func(GGFSample, custom_ggf_samples)
+add_custom_ggf_sample(kl=1.0, kt=1.0, xs=1.0, label="GluGlutoHHto2B2Tau_kl_1p00_kt_1p00_c2_0p00")
+
+# Custom VBF samples(mapping C3 to kl)
+custom_vbf_samples = OrderedDict()
+add_custom_vbf_sample = _create_add_sample_func(VBFSample, custom_vbf_samples)
+add_custom_vbf_sample(CV=1.0, C2V=0.0, kl=1.0, xs=1.0, label="VBFHHto2B2Tau_CV_1_C2V_0_C3_1")
+add_custom_vbf_sample(CV=1.0, C2V=1.0, kl=1.0, xs=1.0, label="VBFHHto2B2Tau_CV_1_C2V_1_C3_1")
+add_custom_vbf_sample(CV=1.74, C2V=1.37, kl=14.4, xs=1.0, label="VBFHHto2B2Tau_CV_1p74_C2V_1p37_C3_14p4")
+add_custom_vbf_sample(CV=-0.012, C2V=0.03, kl=10.2, xs=1.0, label="VBFHHto2B2Tau_CV_m0p012_C2V_0p030_C3_10p2")
+add_custom_vbf_sample(CV=-0.758, C2V=1.44, kl=-19.3, xs=1.0, label="VBFHHto2B2Tau_CV_m0p758_C2V_1p44_C3_m19p3")
+add_custom_vbf_sample(CV=-0.962, C2V=0.959, kl=-1.43, xs=1.0, label="VBFHHto2B2Tau_CV_m0p962_C2V_0p959_C3_m1p43")
+add_custom_vbf_sample(CV=-1.21, C2V=1.94, kl=-0.94, xs=1.0, label="VBFHHto2B2Tau_CV_m1p21_C2V_1p94_C3_m0p94")
+add_custom_vbf_sample(CV=-1.6, C2V=2.72, kl=-1.36, xs=1.0, label="VBFHHto2B2Tau_CV_m1p60_C2V_2p72_C3_m1p36")
+add_custom_vbf_sample(CV=-1.83, C2V=3.57, kl=-3.39, xs=1.0, label="VBFHHto2B2Tau_CV_m1p83_C2V_3p57_C3_m3p39")
+add_custom_vbf_sample(CV=2.12, C2V=3.87, kl=-5.96, xs=1.0, label="VBFHHto2B2Tau_CV_m2p12_C2V_3p87_C3_m5p96")
+
+
+def create_custom_hh_model(name):
+    """
+    Create a custom HH model that works with 1 GGF sample and multiple VBF samples.
+    This model uses the CustomGGFFormula for GGF to handle the limited sample case.
+    """
+    # Create the model using the default HHModel class but with custom formula
+    model = HHModel(
+        name=name,
+        ggf_samples=list(custom_ggf_samples.values()),
+        vbf_samples=list(custom_vbf_samples.values()),
+        vhh_samples=None
+    )
+    
+    # Override the GGF formula class to use CustomGGFFormula
+    model.ggf_formula_cls = CustomGGFFormula
+    
+    # Rebuild the GGF formula with the custom class
+    model.ggf_formula = model.ggf_formula_cls(model.ggf_formula.samples)
+    
+    return model
+
+
+# Create your custom model instance
+my_custom_hh_model = create_custom_hh_model("my_custom_hh_model")
+
 
 ####################################################################################################
 # cross section helpers
@@ -1784,4 +1911,14 @@ get_hh_xsec = create_hh_xsec_func(
     model_default.ggf_formula,
     model_default.vbf_formula,
     model_default_vhh.vhh_formula,
+)
+
+# Custom model cross section helpers
+# Custom cross section getters using your custom model
+get_custom_ggf_xsec = create_ggf_xsec_func(my_custom_hh_model.ggf_formula)
+get_custom_vbf_xsec = create_vbf_xsec_func(my_custom_hh_model.vbf_formula)
+get_custom_hh_xsec = create_hh_xsec_func(
+    my_custom_hh_model.ggf_formula,
+    my_custom_hh_model.vbf_formula,
+    None  # No VHH
 )
